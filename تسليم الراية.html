@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>تطبيق تشغيل الأكواد والروابط الدائم والمستقر أوفلاين</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007bff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+    <style>
+        /* منع سلوك السحب للتحديث (pull-to-refresh) نهائياً على الهاتف */
+        html, body {
+            overscroll-behavior-y: none !important;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            background-color: #f4f6f9;
+            color: #333;
+        }
+
+        header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .settings-btn {
+            background: #0056b3;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .exit-app-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            padding: 15px;
+            gap: 10px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+        }
+
+        .input-area {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+        }
+
+        .output-area {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            position: relative;
+        }
+
+        label {
+            font-weight: bold;
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        .lock-screen {
+            background: #ffffff;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .lock-screen input {
+            padding: 8px;
+            width: 150px;
+            text-align: center;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-left: 10px;
+        }
+
+        .lock-screen button {
+            background-color: #ffc107;
+            color: #212529;
+            margin: 0;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .input-group {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .row-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            direction: ltr;
+            font-family: monospace;
+        }
+
+        .btn-small {
+            background-color: #17a2b8;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        
+        .btn-small:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .btn-upload {
+            border: 2px dashed #007bff;
+            color: #007bff;
+            background-color: #f8fbff;
+            padding: 8px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-block;
+            width: 100%;
+            text-align: center;
+        }
+
+        .file-input-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 100px;
+            padding: 12px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            resize: none;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1rem;
+            direction: ltr;
+            background-color: #282c34;
+            color: #abb2bf;
+        }
+
+        textarea:disabled, .url-input:disabled {
+            background-color: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .action-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .action-btn:disabled, .btn-upload.disabled {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        iframe {
+            width: 100%;
+            flex: 1;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            background-color: white;
+            overscroll-behavior-y: none !important; /* حماية الـ iframe الداخلي أيضاً */
+        }
+
+        .hide-ui { display: none !important; }
+
+        .fullscreen-mode {
+            position: fixed !important;
+            top: 0;
+            left: 0;
+            width: 100vw !important;
+            height: 100vh !important;
+            border: none !important;
+            border-radius: 0 !important;
+            z-index: 1000;
+            margin: 0;
+            padding: 0;
+            background: white;
+        }
+
+        .floating-exit-btn {
+            position: fixed;
+            bottom: 40px;
+            right: 20px;
+            width: 160px;
+            height: 55px;
+            border-radius: 12px;
+            background-color: rgba(0, 123, 255, 0.75);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+            font-weight: bold;
+            z-index: 99999;
+            cursor: grab;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            touch-action: none;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+            direction: rtl;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .floating-exit-btn.locked {
+            background-color: rgba(220, 53, 69, 0.85);
+            border-color: rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body>
+
+    <header id="mainHeader">
+        <span>تطبيق الأكواد الذكي (PWA)</span>
+        <div class="header-buttons">
+            <button class="settings-btn" onclick="changePassword()">تغيير الرمز</button>
+            <button class="exit-app-btn" onclick="triggerAppExit()">🚪 خروج نهائي</button>
+        </div>
+    </header>
+
+    <div class="container" id="mainContainer">
+        
+        <div class="lock-screen" id="lockSection">
+            <label id="lockStatusLabel">التطبيق مغلق: </label>
+            <input type="password" id="passwordInput" placeholder="أدخل الرمز">
+            <button onclick="checkPassword()">فتح</button>
+        </div>
+
+        <div class="input-area" id="inputArea">
+            
+            <div class="input-group">
+                <label>1. سحب تطبيق/ملف من رابط وضمان حفظه أوفلاين للأبد:</label>
+                <div class="row-group">
+                    <input type="url" id="urlInput" class="url-input" placeholder="https://heyzine.com/flip-book/..." disabled>
+                    <button id="fetchBtn" class="btn-small" onclick="fetchUrlData()" disabled>⬇️ سحب وحفظ ذكي</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>2. أو رفع ملف HTML من جهازك:</label>
+                <div class="file-input-wrapper">
+                    <span class="btn-upload disabled" id="uploadLabel">📁 تصفح الذاكرة لاختيار الملف</span>
+                    <input type="file" id="fileSelector" accept=".html,.htm" onchange="loadHtmlFile(this)" disabled>
+                </div>
+            </div>
+
+            <div class="input-group" style="flex: 1;">
+                <label>3. تعديل الكود يدوياً:</label>
+                <textarea id="code-input" placeholder="الأكواد ستظهر هنا..." disabled></textarea>
+            </div>
+
+            <button id="runBtn" class="action-btn" onclick="runCode(true)" disabled>تـشـغـيـل وحفظ بشكل دائم ومستقر</button>
+        </div>
+
+        <div class="output-area" id="outputArea" style="display: none;">
+            <iframe id="output-view"></iframe>
+        </div>
+    </div>
+
+    <button id="floatingBtn" class="floating-exit-btn">⚙️ درع التحكم (اسحبني)</button>
+
+    <script>
+        if (!localStorage.getItem('appPassword')) {
+            localStorage.setItem('appPassword', '1234'); 
+        }
+
+        // إعدادات الـ PWA وتشغيل الـ Service Worker لتمكين وضع الأوفلاين والتثبيت
+        window.addEventListener('DOMContentLoaded', () => {
+            pushHistoryState();
+            
+            window.addEventListener('popstate', function (event) {
+                triggerAppExit();
+            });
+
+            const savedCode = localStorage.getItem('savedHtmlCode');
+            if (savedCode && savedCode.trim() !== "") {
+                document.getElementById('code-input').value = savedCode;
+                runCode(false); 
+            }
+
+            // تسجيل الـ Service Worker الأساسي لـ PWA
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const CACHE_NAME = 'pwa-code-runner-v1';
+                    self.addEventListener('install', e => self.skipWaiting());
+                    self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+                    self.addEventListener('fetch', e => {
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                const blob = new Blob([swCode], {type: 'application/javascript'});
+                const swUrl = URL.createObjectURL(blob);
+                navigator.serviceWorker.register(swUrl).catch(err => console.log('SW Error:', err));
+            }
+        });
+
+        function pushHistoryState() {
+            window.history.pushState({page: 1}, "", "");
+        }
+
+        function triggerAppExit() {
+            const confirmLeave = confirm("هل تريد الخروج ومغادرة التطبيق الآن؟");
+            if (confirmLeave) {
+                if (navigator.app && navigator.app.exitApp) {
+                    navigator.app.exitApp();
+                } else if (window.close) {
+                    window.close();
+                } else {
+                    // في الـ PWA، نعود للواجهة الأساسية بدلاً من الإغلاق الإجباري المقيد من المتصفح
+                    location.reload();
+                }
+            } else {
+                pushHistoryState();
+            }
+        }
+
+        function checkPassword() {
+            const enteredPass = document.getElementById('passwordInput').value;
+            const savedPass = localStorage.getItem('appPassword');
+
+            if (enteredPass === savedPass) {
+                document.getElementById('code-input').disabled = false;
+                document.getElementById('runBtn').disabled = false;
+                document.getElementById('fileSelector').disabled = false;
+                document.getElementById('urlInput').disabled = false;
+                document.getElementById('fetchBtn').disabled = false;
+                document.getElementById('uploadLabel').classList.remove('disabled');
+                
+                const lockSec = document.getElementById('lockSection');
+                lockSec.style.backgroundColor = "#d4edda";
+                lockSec.style.borderColor = "#28a745";
+                document.getElementById('lockStatusLabel').innerText = "تم الفتح! اختر الرابط أو الملف للتشغيل الدائم.";
+                document.getElementById('passwordInput').style.display = "none";
+                lockSec.querySelector('button').style.display = "none";
+            } else {
+                alert('الرمز السري خطأ!');
+                document.getElementById('passwordInput').value = "";
+            }
+        }
+
+        async function fetchUrlData() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                alert("الرجاء إدخال رابط صحيح أولاً.");
+                return;
+            }
+
+            const fetchBtn = document.getElementById('fetchBtn');
+            fetchBtn.innerText = "⏳ جاري المعالجة...";
+            fetchBtn.disabled = true;
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("تعذر الوصول للرابط");
+                let htmlCode = await response.text();
+                document.getElementById('code-input').value = htmlCode;
+                alert("✅ تم سحب الكود بنجاح! اضغط تشغيل للحفظ المستقر.");
+            } catch (error) {
+                alert("❌ فشل السحب التلقائي (CORS). يرجى نسخ الكود يدوياً ولصقه في المربع رقم 3.");
+            } finally {
+                fetchBtn.innerText = "⬇️ سحب وحفظ ذكي";
+                fetchBtn.disabled = false;
+            }
+        }
+
+        function loadHtmlFile(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('code-input').value = e.target.result;
+                    document.getElementById('uploadLabel').innerText = `تم تحميل: ${file.name}`;
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function changePassword() {
+            const currentPass = localStorage.getItem('appPassword');
+            const oldPassPrompt = prompt("الرمز السري الحالي:");
+            if (oldPassPrompt === currentPass) {
+                const newPass = prompt("الرمز السري الجديد:");
+                if (newPass && newPass.trim() !== "") {
+                    localStorage.setItem('appPassword', newPass);
+                    alert("تم تغيير الرمز بنجاح!");
+                    location.reload();
+                }
+            } else if (oldPassPrompt !== null) {
+                alert("الرمز الحالي غير صحيح.");
+            }
+        }
+
+        function runCode(shouldSave) {
+            const code = document.getElementById('code-input').value;
+            if(!code.trim()) return alert("لا يوجد كود لتشغيله!");
+
+            const output = document.getElementById('output-view');
+            document.getElementById('outputArea').style.display = "flex";
+            
+            if (shouldSave) {
+                try {
+                    localStorage.setItem('savedHtmlCode', code);
+                } catch(e) {
+                    alert("تنبيه: حجم الملف كبير.");
+                }
+            }
+            
+            document.getElementById('mainHeader').classList.add('hide-ui');
+            document.getElementById('inputArea').classList.add('hide-ui');
+            document.getElementById('lockSection').classList.add('hide-ui');
+            document.getElementById('mainContainer').style.padding = "0";
+
+            output.classList.add('fullscreen-mode');
+
+            const fBtn = document.getElementById('floatingBtn');
+            fBtn.style.display = "flex";
+            fBtn.style.top = ""; 
+            fBtn.style.left = "";
+            fBtn.style.bottom = "40px";
+            fBtn.style.right = "20px";
+
+            exitClicks = 0;
+
+            const documentContent = output.contentDocument || output.contentWindow.document;
+            documentContent.open();
+            documentContent.write(code);
+            documentContent.close();
+            
+            pushHistoryState();
+        }
+
+        // --- نظام الزر المستطيل العائم الذكي ---
+        const fBtn = document.getElementById('floatingBtn');
+        let exitClicks = 0;
+        let clickTimer = null;
+        let isLocked = false, isDragging = false, longPressTimer = null, hasMoved = false;       
+        let offsetX, offsetY;
+
+        fBtn.addEventListener('touchstart', (e) => {
+            hasMoved = false;
+            const touch = e.touches[0];
+            offsetX = touch.clientX - fBtn.getBoundingClientRect().left;
+            offsetY = touch.clientY - fBtn.getBoundingClientRect().top;
+
+            longPressTimer = setTimeout(() => {
+                if (!hasMoved) { 
+                    isLocked = !isLocked;
+                    if (isLocked) {
+                        fBtn.classList.add('locked');
+                        fBtn.innerText = "🔒 درع ثابت ومحمي";
+                    } else {
+                        fBtn.classList.remove('locked');
+                        fBtn.innerText = "⚙️ درع التحكم (اسحبني)";
+                    }
+                    isDragging = false; 
+                }
+            }, 3000);
+
+            if (!isLocked) isDragging = true;
+        });
+
+        fBtn.addEventListener('touchmove', (e) => {
+            hasMoved = true;
+            if (Math.abs(e.touches[0].clientX - (fBtn.getBoundingClientRect().left + offsetX)) > 5) {
+                clearTimeout(longPressTimer);
+            }
+
+            if (!isDragging || isLocked) return;
+
+            const touch = e.touches[0];
+            let newX = touch.clientX - offsetX;
+            let newY = touch.clientY - offsetY;
+
+            if (newX < 0) newX = 0;
+            if (newY < 0) newY = 0;
+            if (newX > window.innerWidth - fBtn.offsetWidth) newX = window.innerWidth - fBtn.offsetWidth;
+            if (newY > window.innerHeight - fBtn.offsetHeight) newY = window.innerHeight - fBtn.offsetHeight;
+
+            fBtn.style.left = newX + 'px';
+            fBtn.style.top = newY + 'px';
+            fBtn.style.right = 'auto'; 
+            fBtn.style.bottom = 'auto';
+        });
+
+        fBtn.addEventListener('touchend', (e) => {
+            clearTimeout(longPressTimer);
+            isDragging = false;
+            if (!hasMoved) handleExitClick();
+        });
+
+        function handleExitClick() {
+            exitClicks++;
+            clearTimeout(clickTimer);
+            clickTimer = setTimeout(() => { exitClicks = 0; }, 1500);
+
+            if (exitClicks === 7) {
+                const currentPass = localStorage.getItem('appPassword');
+                const confirmPass = prompt("أدخل الرمز السري للتحكم في التطبيق:");
+                
+                if (confirmPass === currentPass) {
+                    const deleteChoice = confirm("🔑 تم التحقق بنجاح!\n\nهل تريد مسح الكتاب الحالي بالكامل من الذاكرة لإضافة كتاب جديد؟\n[اضغط موافق للمسح والتبديل / اضغط إلغاء للعودة للإعدادات فقط]");
+                    
+                    if (deleteChoice) {
+                        localStorage.removeItem('savedHtmlCode');
+                        document.getElementById('code-input').value = "";
+                        alert("🗑️ تم تفريغ ذاكرة الكتاب بنجاح! يمكنك الآن وضع رابط جديد فوراً.");
+                    }
+
+                    document.getElementById('mainHeader').classList.remove('hide-ui');
+                    document.getElementById('inputArea').classList.remove('hide-ui');
+                    document.getElementById('mainContainer').style.padding = "15px";
+                    
+                    const lockSec = document.getElementById('lockSection');
+                    lockSec.classList.remove('hide-ui');
+                    lockSec.style.backgroundColor = "#d4edda";
+                    lockSec.style.borderColor = "#28a745";
+                    document.getElementById('lockStatusLabel').innerText = "تمت العملية بنجاح! جاهز لتلقي الأكواد.";
+                    document.getElementById('passwordInput').style.display = "none";
+                    lockSec.querySelector('button').style.display = "none";
+
+                    document.getElementById('output-view').classList.remove('fullscreen-mode');
+                    document.getElementById('outputArea').style.display = "none";
+                    fBtn.style.display = "none";
+                    
+                    isLocked = false;
+                    fBtn.classList.remove('locked');
+                    fBtn.innerText = "⚙️ درع التحكم (اسحبني)";
+                    
+                    pushHistoryState();
+                } else if (confirmPass !== null) {
+                    alert("الرمز السري خطأ!");
+                }
+                exitClicks = 0;
+            }
+        }
+    </script>
+</body>
+</html>
